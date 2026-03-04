@@ -1,19 +1,49 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
 
 #define MAX 100
 
-char stack[MAX];
-int top = -1;
 
-void push(char x) {
-    stack[++top] = x;
+typedef struct {
+    int top;
+    char items[MAX];
+} Stack;
+
+
+void initStack(Stack *s) {
+    s->top = -1;
 }
 
-char pop() {
-    if (top == -1) return -1;
-    return stack[top--];
+int isFull(Stack *s) {
+    return s->top == MAX - 1;
+}
+
+
+int isEmpty(Stack *s) {
+    return s->top == -1;
+}
+
+
+void push(Stack *s, char x) {
+    if (!isFull(s)) {
+        s->items[++(s->top)] = x;
+    }
+}
+
+char pop(Stack *s) {
+    if (!isEmpty(s)) {
+        return s->items[(s->top)--];
+    }
+    return '\0';
+}
+
+char peek(Stack *s) {
+    if (!isEmpty(s)) {
+        return s->items[s->top];
+    }
+    return '\0';
 }
 
 int precedence(char x) {
@@ -25,38 +55,44 @@ int precedence(char x) {
 }
 
 int main() {
-    char exp[MAX];
-    char *e, x;
+    Stack s;
+    initStack(&s);
+    
+    char infix[MAX], postfix[MAX];
+    int k = 0;
 
     printf("Enter infix expression: ");
-    scanf("%s", exp);
-    printf("Postfix expression: ");
-    e = exp;
+    scanf("%s", infix);
 
-    while (*e != '\0') {
-        if (isalnum(*e)) {
-            printf("%c", *e);
+    for (int i = 0; infix[i] != '\0'; i++) {
+        char ch = infix[i];
+
+        if (isalnum(ch)) {
+            postfix[k++] = ch; 
         } 
-        else if (*e == '(') {
-            push(*e);
+        else if (ch == '(') {
+            push(&s, ch);    
         } 
-        else if (*e == ')') {
-            while ((x = pop()) != '(')
-                printf("%c", x);
+        else if (ch == ')') {
+            while (!isEmpty(&s) && peek(&s) != '(') {
+                postfix[k++] = pop(&s);
+            }
+            pop(&s);
         } 
         else {
-            while (top != -1 && precedence(stack[top]) >= precedence(*e)) {
-                printf("%c", pop());
+            while (!isEmpty(&s) && precedence(peek(&s)) >= precedence(ch)) {
+                postfix[k++] = pop(&s);
             }
-            push(*e);
+            push(&s, ch);
         }
-        e++;
     }
 
-    while (top != -1) {
-        printf("%c", pop());
+    while (!isEmpty(&s)) {
+        postfix[k++] = pop(&s);
     }
-    printf("\n");
+
+    postfix[k] = '\0';
+    printf("Postfix expression: %s\n", postfix);
 
     return 0;
 }
